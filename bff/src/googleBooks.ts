@@ -129,6 +129,13 @@ export function normalizeGoogleBookDetail(item: GoogleVolumeItem): BookDetail {
   };
 }
 
+export class ProviderError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+    this.name = 'ProviderError';
+  }
+}
+
 const GOOGLE_API_KEY = process.env.GOOGLE_BOOKS_API_KEY || '';
 
 async function fetchGoogleBooksApi<T>(endpoint: string, timeoutMs: number = 8000): Promise<T> {
@@ -137,7 +144,6 @@ async function fetchGoogleBooksApi<T>(endpoint: string, timeoutMs: number = 8000
     ? `${endpoint}${separator}key=${encodeURIComponent(GOOGLE_API_KEY)}`
     : endpoint;
 
-  console.log(`[Google Books] Requesting: ${endpoint}`);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -150,11 +156,11 @@ async function fetchGoogleBooksApi<T>(endpoint: string, timeoutMs: number = 8000
     });
 
     if (res.status === 404) {
-      throw new Error(`Google Books volume not found: 404`);
+      throw new ProviderError('Google Books volume not found', 404);
     }
 
     if (!res.ok) {
-      throw new Error(`Google Books API error: ${res.statusText} (${res.status})`);
+      throw new ProviderError(`Google Books API error: ${res.statusText} (${res.status})`, res.status);
     }
 
     return (await res.json()) as T;

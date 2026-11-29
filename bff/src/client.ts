@@ -25,7 +25,10 @@ export class NotFoundError extends OpenLibraryError {
   }
 }
 
-const USER_AGENT = process.env.OPEN_LIBRARY_USER_AGENT || 'ShelfVan (contact@example.com)';
+export const USER_AGENT = process.env.OPEN_LIBRARY_USER_AGENT || 'ShelfVan (contact@example.com)';
+if (!process.env.OPEN_LIBRARY_USER_AGENT) {
+  console.warn('[BFF] OPEN_LIBRARY_USER_AGENT is not set; set it to a real contact (see .env.example) to avoid being throttled.');
+}
 
 export async function fetchFromOpenLibrary<T = unknown>(
   path: string,
@@ -35,7 +38,6 @@ export async function fetchFromOpenLibrary<T = unknown>(
   const timeoutMs = options?.timeoutMs || 10000;
 
   return olQueue.run(async () => {
-    console.log(`[OL Client] Requesting: ${url}`);
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
