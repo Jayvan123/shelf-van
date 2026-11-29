@@ -12,8 +12,9 @@ interface BookCardProps {
 }
 
 export const BookCard: React.FC<BookCardProps> = ({ book, onQuickAdd, footer }) => {
-  const { getBook, addOrUpdateBook } = useShelfStore();
-  const shelfEntry = getBook(book.key);
+  // Narrow selectors: only re-render when THIS book's entry changes, not on every shelf edit.
+  const addOrUpdateBook = useShelfStore((s) => s.addOrUpdateBook);
+  const shelfEntry = useShelfStore((s) => s.books.find((b) => b.key === book.key));
   const [isHovered, setIsHovered] = useState(false);
 
   const coverSrc = resolveCoverUrl(book.coverUrl);

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import { Bookmark, Search as SearchIcon, X, BookOpen, Menu, Sparkles, Compass } from 'lucide-react';
+import { SearchInput } from './SearchInput.tsx';
 import { useShelfStore } from '../store/useShelfStore.ts';
 
 const QUICK_GENRES = [
@@ -129,46 +130,7 @@ export const HeaderPage: React.FC = () => {
             className="show-sm-block"
             role="search"
           >
-            <div
-              className="pill-field"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                backgroundColor: '#f4f4f5',
-                borderRadius: '9999px',
-                padding: '0 16px',
-                height: '40px',
-                border: '1px solid #e4e4e7',
-                transition: 'border-color 0.15s ease, background-color 0.15s ease',
-              }}
-            >
-              <SearchIcon size={16} color="#71717a" style={{ marginRight: '10px', flexShrink: 0 }} />
-              <input
-                type="search"
-                aria-label="Search books, authors or ISBN"
-                placeholder="Search books, authors, ISBN..."
-                value={searchValue}
-                onChange={(e) => setSearchValue(e.target.value)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  outline: 'none',
-                  fontSize: '0.88rem',
-                  width: '100%',
-                  color: '#18181b',
-                }}
-              />
-              {searchValue && (
-                <button
-                  type="button"
-                  onClick={handleClear}
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center' }}
-                  aria-label="Clear search"
-                >
-                  <X size={15} color="#71717a" />
-                </button>
-              )}
-            </div>
+            <SearchInput value={searchValue} onChange={setSearchValue} onClear={handleClear} />
           </form>
         </div>
 
