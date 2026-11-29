@@ -50,7 +50,7 @@ export const StorageBackupModal: React.FC<StorageBackupModalProps> = ({ isOpen, 
         } else {
           setFeedback({
             type: 'error',
-            message: 'Browser did not grant permanent persistence, but localStorage is active.',
+            message: 'Browser did not grant permanent persistence, but your shelf is still saved in this browser.',
           });
         }
       } catch {
@@ -431,7 +431,7 @@ export const StorageBackupModal: React.FC<StorageBackupModalProps> = ({ isOpen, 
             }}
           >
             <span>Current Library: {books.length} {books.length === 1 ? 'book' : 'books'} saved</span>
-            <span>Storage: localStorage (Protected)</span>
+            <span>Storage: IndexedDB (Protected)</span>
           </div>
         </div>
       </div>

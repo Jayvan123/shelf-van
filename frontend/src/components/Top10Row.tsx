@@ -1,6 +1,7 @@
-import React, { useRef, useState, useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCarousel } from '../hooks/useCarousel.ts';
 import { useSubjectBooks } from '../api/hooks.ts';
 import { resolveCoverUrl } from '../api/client.ts';
 import type { BookSummary } from '../types/index.ts';
@@ -37,9 +38,6 @@ export const Top10Row: React.FC<Top10RowProps> = ({
   subject = 'trending',
 }) => {
   const { data } = useSubjectBooks(subject, 1);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
 
   // Ensure every book displayed has a real, high-quality cover (no blank/black fallback boxes)
   const top10Books: Top10Book[] = useMemo(() => {
@@ -71,25 +69,7 @@ export const Top10Row: React.FC<Top10RowProps> = ({
     return TOP_10_CURATED;
   }, [data]);
 
-  const checkScroll = () => {
-    if (scrollRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-      setCanScrollLeft(scrollLeft > 10);
-      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
-    }
-  };
-
-  useEffect(() => {
-    checkScroll();
-  }, [top10Books]);
-
-  const scroll = (direction: 'left' | 'right') => {
-    if (scrollRef.current) {
-      const offset = direction === 'left' ? -480 : 480;
-      scrollRef.current.scrollBy({ left: offset, behavior: 'smooth' });
-      setTimeout(checkScroll, 350);
-    }
-  };
+  const { ref: scrollRef, canScrollLeft, canScrollRight, onScroll: checkScroll, scroll } = useCarousel(top10Books);
 
   return (
     <section style={{ margin: '36px 0 40px 0', position: 'relative' }}>
