@@ -1,5 +1,7 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { persist, createJSONStorage } from 'zustand/middleware';
+import { useSyncExternalStore } from 'react';
+import { idbStorage, onRemoteShelfChange } from './idbStorage.ts';
 import type { BookSummary, BookDetail, ReadingStatus, ShelfBook } from '../types/index.ts';
 
 interface ShelfState {
@@ -84,7 +86,23 @@ export const useShelfStore = create<ShelfState>()(
     }),
     {
       name: 'shelfvan_shelf',
+      // Bump + add a migrate() when ShelfBook's shape changes, so old saves never crash the app.
+      version: 1,
+      storage: createJSONStorage(() => idbStorage),
+      partialize: (state) => ({ books: state.books }),
     }
   )
 );
+
+// Multi-tab sync: another tab saved the shelf -> reload it here.
+onRemoteShelfChange(() => useShelfStore.persist.rehydrate());
+
+/** False until the async IndexedDB read finishes; use to avoid flashing an "empty shelf". */
+export function useShelfHydrated(): boolean {
+  return useSyncExternalStore(
+    (cb) => useShelfStore.persist.onFinishHydration(cb),
+    () => useShelfStore.persist.hasHydrated(),
+    () => false
+  );
+}
 

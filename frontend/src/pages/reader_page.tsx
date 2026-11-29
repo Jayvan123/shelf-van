@@ -3,6 +3,92 @@ import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, RotateCcw, BookOpen, Maximize2, Minimize2 } from 'lucide-react';
 import { useBookDetail } from '../api/hooks.ts';
 
+const SLOW_LOAD_MS = 12000;
+
+/**
+ * Embeds the scan and watches for it never loading. Cross-origin iframes can't report
+ * refusals (lending-locked scans, blocked embeds), so a timeout drives a visible fallback.
+ */
+const ReaderFrame: React.FC<{
+  src: string;
+  title: string;
+  fallbackUrl?: string;
+  onRetry: () => void;
+}> = ({ src, title, fallbackUrl, onRetry }) => {
+  const [loaded, setLoaded] = useState(false);
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), SLOW_LOAD_MS);
+    return () => clearTimeout(t);
+  }, []);
+
+  const showHelp = slow && !loaded;
+
+  return (
+    <>
+      <iframe
+        src={src}
+        title={title}
+        width="100%"
+        height="100%"
+        onLoad={() => setLoaded(true)}
+        style={{ border: 0, width: '100%', height: '100%', display: 'block' }}
+        allow="fullscreen; clipboard-read; clipboard-write"
+      />
+      {!loaded && (
+        <div
+          role="status"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '12px',
+            background: '#09090b',
+            color: '#d4d4d8',
+            textAlign: 'center',
+            padding: '24px',
+          }}
+        >
+          <BookOpen size={36} style={{ opacity: 0.5 }} />
+          <p style={{ margin: 0, fontWeight: 600 }}>
+            {showHelp ? 'This is taking longer than expected' : 'Opening the scan…'}
+          </p>
+          {showHelp && (
+            <>
+              <p style={{ margin: 0, maxWidth: '420px', fontSize: '0.86rem', color: '#a1a1aa', lineHeight: 1.5 }}>
+                Some scans are lending-locked or block embedding. You can retry, or open the book on its source site.
+              </p>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', justifyContent: 'center' }}>
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  style={{ background: '#27272a', color: '#fff', border: '1px solid #3f3f46', borderRadius: '9999px', padding: '8px 18px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  Try again
+                </button>
+                {fallbackUrl && (
+                  <a
+                    href={fallbackUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ background: '#fff', color: '#18181b', borderRadius: '9999px', padding: '8px 18px', fontWeight: 700, textDecoration: 'none' }}
+                  >
+                    Open on source site
+                  </a>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
+};
+
 export const ReaderPage: React.FC = () => {
   const { key } = useParams<{ key: string }>();
   const { data: book, isLoading, isError, error } = useBookDetail(key);
@@ -52,7 +138,7 @@ export const ReaderPage: React.FC = () => {
         <p style={{ color: '#ef4444', fontWeight: '600', marginBottom: '16px' }}>
           {error instanceof Error ? error.message : 'Failed to load reader.'}
         </p>
-        <Link to="/" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: '600' }}>
+        <Link to="/shelf" style={{ color: '#2563eb', textDecoration: 'none', fontWeight: '600' }}>
           &larr; Back to My Shelf
         </Link>
       </div>
@@ -237,7 +323,7 @@ export const ReaderPage: React.FC = () => {
             title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
           >
             {isFullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
-            <span className="hidden sm:inline">{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
+            <span className="show-sm-inline">{isFullscreen ? 'Exit' : 'Fullscreen'}</span>
           </button>
 
           {archiveDetailsUrl && (
@@ -289,9 +375,9 @@ export const ReaderPage: React.FC = () => {
           </a>
 
           <Link
-            to="/"
+            to="/shelf"
             style={{
-              color: '#a1a1aa',
+              color: '#d4d4d8',
               padding: '6px 10px',
               textDecoration: 'none',
               fontWeight: '500',
@@ -306,14 +392,12 @@ export const ReaderPage: React.FC = () => {
       {/* Reader Frame */}
       <div style={{ flex: 1, backgroundColor: '#000000', position: 'relative' }}>
         {readerSrc ? (
-          <iframe
+          <ReaderFrame
             key={`${readerSrc}-${reloadKey}`}
             src={readerSrc}
             title={book.title}
-            width="100%"
-            height="100%"
-            style={{ border: 0, width: '100%', height: '100%', display: 'block' }}
-            allow="fullscreen; clipboard-read; clipboard-write"
+            fallbackUrl={archiveDetailsUrl || book.previewUrl}
+            onRetry={handleRestart}
           />
         ) : (
           <div

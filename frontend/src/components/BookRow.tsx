@@ -1,6 +1,7 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCarousel } from '../hooks/useCarousel.ts';
 import { useSubjectBooks } from '../api/hooks.ts';
 import { BookCard } from './BookCard.tsx';
 
@@ -11,35 +12,9 @@ interface BookRowProps {
 
 export const BookRow: React.FC<BookRowProps> = ({ title, subject }) => {
   const { data, isLoading, isError } = useSubjectBooks(subject, 1);
-  const rowRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
-
-  const checkScroll = () => {
-    if (rowRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = rowRef.current;
-      setCanScrollLeft(scrollLeft > 10);
-      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
-    }
-  };
-
-  useEffect(() => {
-    checkScroll();
-  }, [data]);
-
-  const scrollLeft = () => {
-    if (rowRef.current) {
-      rowRef.current.scrollBy({ left: -480, behavior: 'smooth' });
-      setTimeout(checkScroll, 350);
-    }
-  };
-
-  const scrollRight = () => {
-    if (rowRef.current) {
-      rowRef.current.scrollBy({ left: 480, behavior: 'smooth' });
-      setTimeout(checkScroll, 350);
-    }
-  };
+  const { ref: rowRef, canScrollLeft, canScrollRight, onScroll: checkScroll, scroll } = useCarousel(data);
+  const scrollLeft = () => scroll('left');
+  const scrollRight = () => scroll('right');
 
   if (isError) {
     return null; // Gracefully omit row if subject fails
@@ -113,7 +88,7 @@ export const BookRow: React.FC<BookRowProps> = ({ title, subject }) => {
             onClick={scrollLeft}
             aria-label="Previous books"
             style={navButtonStyle('left')}
-            className="hidden md:flex"
+            className="show-md-flex"
             onMouseEnter={(e) => {
               (e.currentTarget as HTMLElement).style.transform = 'translateY(-50%) scale(1.08)';
             }}
@@ -131,7 +106,7 @@ export const BookRow: React.FC<BookRowProps> = ({ title, subject }) => {
             onClick={scrollRight}
             aria-label="Next books"
             style={navButtonStyle('right')}
-            className="hidden md:flex"
+            className="show-md-flex"
             onMouseEnter={(e) => {
               (e.currentTarget as HTMLElement).style.transform = 'translateY(-50%) scale(1.08)';
             }}

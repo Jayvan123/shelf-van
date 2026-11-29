@@ -1,6 +1,7 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useCarousel } from '../hooks/useCarousel.ts';
 import { useSubjectBooks } from '../api/hooks.ts';
 import { resolveCoverUrl } from '../api/client.ts';
 import type { BookSummary } from '../types/index.ts';
@@ -39,9 +40,6 @@ const TRENDING_FALLBACK: TrendingBook[] = [
 
 export const TrendingMosaicRow: React.FC = () => {
   const { data } = useSubjectBooks('trending', 1);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(true);
   const [hoveredKey, setHoveredKey] = useState<string | null>(null);
 
   // Combine fetched books with curated fallback
@@ -58,25 +56,7 @@ export const TrendingMosaicRow: React.FC = () => {
     return TRENDING_FALLBACK;
   }, [data]);
 
-  const checkScroll = () => {
-    if (scrollRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-      setCanScrollLeft(scrollLeft > 10);
-      setCanScrollRight(scrollLeft + clientWidth < scrollWidth - 10);
-    }
-  };
-
-  useEffect(() => {
-    checkScroll();
-  }, [allBooks]);
-
-  const scroll = (direction: 'left' | 'right') => {
-    if (scrollRef.current) {
-      const offset = direction === 'left' ? -520 : 520;
-      scrollRef.current.scrollBy({ left: offset, behavior: 'smooth' });
-      setTimeout(checkScroll, 350);
-    }
-  };
+  const { ref: scrollRef, canScrollLeft, canScrollRight, onScroll: checkScroll, scroll } = useCarousel(allBooks, 520);
 
   // Group books into mosaic clusters: 1 tall + 2 stacked + 2 stacked = 5 books per group
   const mosaicGroups: TrendingBook[][] = [];
@@ -251,7 +231,7 @@ export const TrendingMosaicRow: React.FC = () => {
         {canScrollLeft && (
           <button
             onClick={() => scroll('left')}
-            className="hidden md:flex"
+            className="show-md-flex"
             style={{
               position: 'absolute',
               left: '-12px',
@@ -288,7 +268,7 @@ export const TrendingMosaicRow: React.FC = () => {
         {canScrollRight && (
           <button
             onClick={() => scroll('right')}
-            className="hidden md:flex"
+            className="show-md-flex"
             style={{
               position: 'absolute',
               right: '-12px',

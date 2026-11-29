@@ -2,6 +2,8 @@ import type { BookDetail, SearchResponse } from '../types/index.ts';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 
+export type SearchProvider = 'all' | 'openlibrary' | 'googlebooks';
+
 export function resolveCoverUrl(url?: string): string | undefined {
   if (!url) return undefined;
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
@@ -21,81 +23,64 @@ export class ApiError extends Error {
   }
 }
 
+const FRIENDLY: Record<number, string> = {
+  404: 'That book was not found.',
+  429: 'Book service is currently busy. Please wait a moment and try again.',
+  502: 'The book providers are not responding. Please try again.',
+  504: 'The book service took too long to respond. Please try again.',
+};
+
+/** Single request path: abort support, uniform error mapping using the BFF `{error, code}` contract. */
+async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, { signal });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    throw new ApiError('Network error. Check your connection and try again.', 0, 'NETWORK');
+  }
+
+  if (response.ok) return response.json() as Promise<T>;
+
+  let code: string | undefined;
+  let message = FRIENDLY[response.status] || `Request failed (${response.status})`;
+  try {
+    const body = (await response.json()) as { error?: string; code?: string };
+    code = body.code;
+    if (!FRIENDLY[response.status] && body.error) message = body.error;
+  } catch {
+    // non-JSON error body
+  }
+  throw new ApiError(message, response.status, code);
+}
+
+const EMPTY: SearchResponse = { total: 0, page: 1, books: [] };
+
 export async function searchBooks(
   query: string,
   page: number = 1,
-  provider?: 'all' | 'openlibrary' | 'googlebooks'
+  provider: SearchProvider = 'all',
+  signal?: AbortSignal
 ): Promise<SearchResponse> {
   const trimmed = query.trim();
-  if (!trimmed) {
-    return { total: 0, page: 1, books: [] };
-  }
-
-  const providerParam = provider ? `&provider=${encodeURIComponent(provider)}` : '';
-  const url = `${API_BASE}/search?q=${encodeURIComponent(trimmed)}&page=${page}${providerParam}`;
-  const response = await fetch(url);
-
-  if (response.status === 429) {
-    throw new ApiError('Book service is currently busy. Please wait a moment and try again.', 429, 'RATE_LIMITED');
-  }
-
-  if (!response.ok) {
-    let errorMsg = `Search request failed: ${response.statusText}`;
-    try {
-      const errJson = await response.json();
-      if (errJson.error) errorMsg = errJson.error;
-    } catch {
-      // ignore
-    }
-    throw new ApiError(errorMsg, response.status);
-  }
-
-  return response.json();
+  if (!trimmed) return EMPTY;
+  return request(
+    `/search?q=${encodeURIComponent(trimmed)}&page=${page}&provider=${encodeURIComponent(provider)}`,
+    signal
+  );
 }
 
-export async function getSubjectBooks(subject: string, page: number = 1): Promise<SearchResponse> {
+export async function getSubjectBooks(
+  subject: string,
+  page: number = 1,
+  signal?: AbortSignal
+): Promise<SearchResponse> {
   const clean = subject.trim().toLowerCase().replace(/\s+/g, '_');
-  if (!clean) {
-    return { total: 0, page: 1, books: [] };
-  }
-
-  const url = `${API_BASE}/subjects/${encodeURIComponent(clean)}?page=${page}`;
-  const response = await fetch(url);
-
-  if (response.status === 429) {
-    throw new ApiError('Open Library rate limit reached. Please wait a moment.', 429, 'RATE_LIMITED');
-  }
-
-  if (!response.ok) {
-    throw new ApiError(`Catalog request failed: ${response.statusText}`, response.status);
-  }
-
-  return response.json();
+  if (!clean) return EMPTY;
+  return request(`/subjects/${encodeURIComponent(clean)}?page=${page}`, signal);
 }
 
-export async function getBookDetail(key: string): Promise<BookDetail> {
+export async function getBookDetail(key: string, signal?: AbortSignal): Promise<BookDetail> {
   const cleanKey = key.replace(/^\/+/, '');
-  const url = `${API_BASE}/books/${encodeURIComponent(cleanKey)}`;
-  const response = await fetch(url);
-
-  if (response.status === 429) {
-    throw new ApiError('Open Library rate limit reached. Please wait a few seconds.', 429, 'RATE_LIMITED');
-  }
-
-  if (response.status === 404) {
-    throw new ApiError(`Book "${key}" was not found.`, 404, 'NOT_FOUND');
-  }
-
-  if (!response.ok) {
-    let errorMsg = `Failed to fetch book detail: ${response.statusText}`;
-    try {
-      const errJson = await response.json();
-      if (errJson.error) errorMsg = errJson.error;
-    } catch {
-      // ignore
-    }
-    throw new ApiError(errorMsg, response.status);
-  }
-
-  return response.json();
+  return request(`/books/${encodeURIComponent(cleanKey)}`, signal);
 }
