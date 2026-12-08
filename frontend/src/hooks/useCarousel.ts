@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+/** Pixels of slack before an edge counts as reached (avoids flicker from sub-pixel scroll values). */
+const EDGE_TOLERANCE_PX = 10;
+
 /**
  * Horizontal carousel scroll state shared by every book row.
  * `deps` should change when the row's content changes so arrows are recomputed.
@@ -12,8 +15,8 @@ export function useCarousel<T extends HTMLElement = HTMLDivElement>(deps: unknow
   const update = useCallback(() => {
     const el = ref.current;
     if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 10);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 10);
+    setCanScrollLeft(el.scrollLeft > EDGE_TOLERANCE_PX);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - EDGE_TOLERANCE_PX);
   }, []);
 
   // Recompute on content change and on resize (the old per-row setTimeout polling is gone:
