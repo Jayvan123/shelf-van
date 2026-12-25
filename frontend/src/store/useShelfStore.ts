@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { idbStorage, onRemoteShelfChange } from './idbStorage.ts';
 import type { BookSummary, BookDetail, ReadingStatus, ShelfBook } from '../types/index.ts';
 
+/** Shelf contents plus the actions that change them. Persisted to IndexedDB. */
 interface ShelfState {
   books: ShelfBook[];
   addOrUpdateBook: (book: BookSummary | BookDetail, status: ReadingStatus) => void;
@@ -19,6 +20,7 @@ export const useShelfStore = create<ShelfState>()(
     (set, get) => ({
       books: [],
 
+      // Adds a new book to the top of the shelf, or refreshes metadata + status of an existing one.
       addOrUpdateBook: (book, status) => {
         set((state) => {
           const existingIndex = state.books.findIndex((b) => b.key === book.key);
@@ -44,12 +46,14 @@ export const useShelfStore = create<ShelfState>()(
         });
       },
 
+      // Removes the book with this key; unknown keys are a no-op.
       removeBook: (key) => {
         set((state) => ({
           books: state.books.filter((b) => b.key !== key),
         }));
       },
 
+      // Changes only the reading status, leaving the rest of the entry untouched.
       updateStatus: (key, status) => {
         set((state) => ({
           books: state.books.map((b) => (b.key === key ? { ...b, status } : b)),
@@ -60,6 +64,7 @@ export const useShelfStore = create<ShelfState>()(
         return get().books.find((b) => b.key === key);
       },
 
+      // Merges a backup into the shelf (existing keys are overwritten). Returns how many books were new.
       importBooks: (newBooks) => {
         let count = 0;
         set((state) => {
@@ -80,6 +85,7 @@ export const useShelfStore = create<ShelfState>()(
         return count;
       },
 
+      // Empties the whole shelf. Callers should confirm with the user first.
       clearShelf: () => {
         set({ books: [] });
       },

@@ -33,6 +33,11 @@ export const BookCard: React.FC<BookCardProps> = ({ book, onQuickAdd, footer }) 
     <div
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsHovered(true)}
+      onBlur={(e) => {
+        // Keep the quick actions visible while focus moves between controls inside this card.
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setIsHovered(false);
+      }}
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -160,6 +165,7 @@ export const BookCard: React.FC<BookCardProps> = ({ book, onQuickAdd, footer }) 
               boxShadow: '0 2px 6px rgba(0,0,0,0.2)',
             }}
             title={shelfEntry ? 'In your shelf' : 'Add to shelf'}
+            aria-label={shelfEntry ? `${book.title} is in your shelf` : `Add ${book.title} to your shelf`}
           >
             {shelfEntry ? <Check size={13} /> : <Bookmark size={13} />}
             {shelfEntry ? 'Saved' : 'Save'}

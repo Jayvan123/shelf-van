@@ -82,6 +82,8 @@ export const SearchInput: React.FC<SearchInputProps> = ({ value, onChange, onCle
           aria-label="Search books, authors or ISBN"
           placeholder="Search books, authors, ISBN..."
           autoComplete="off"
+          spellCheck={false}
+          maxLength={200}
           value={value}
           onChange={(e) => {
             onChange(e.target.value);
@@ -101,6 +103,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({ value, onChange, onCle
             }}
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'flex', alignItems: 'center' }}
             aria-label="Clear search"
+            title="Clear search"
           >
             <X size={15} color="#71717a" />
           </button>
@@ -128,7 +131,7 @@ export const SearchInput: React.FC<SearchInputProps> = ({ value, onChange, onCle
           }}
         >
           {suggestions.length === 0 && (
-            <li role="presentation" style={{ padding: '10px 12px', fontSize: '0.82rem', color: '#71717a' }}>
+            <li role="status" aria-live="polite" style={{ padding: '10px 12px', fontSize: '0.82rem', color: '#71717a' }}>
               Searching…
             </li>
           )}

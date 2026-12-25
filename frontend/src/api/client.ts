@@ -1,9 +1,12 @@
 import type { BookDetail, SearchResponse } from '../types/index.ts';
 
+/** Base path of the BFF; override with VITE_API_BASE when it is hosted elsewhere. */
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 
+/** Which catalog a search runs against; 'all' merges both providers. */
 export type SearchProvider = 'all' | 'openlibrary' | 'googlebooks';
 
+/** Turns a cover path from the BFF into a loadable URL; absolute URLs pass through untouched. */
 export function resolveCoverUrl(url?: string): string | undefined {
   if (!url) return undefined;
   if (url.startsWith('http://') || url.startsWith('https://')) return url;
@@ -11,6 +14,7 @@ export function resolveCoverUrl(url?: string): string | undefined {
   return `${baseUrl}${url}`;
 }
 
+/** Error thrown for every failed request; `code` is the BFF's machine-readable code (or 'NETWORK'). */
 export class ApiError extends Error {
   status: number;
   code?: string;
@@ -23,6 +27,7 @@ export class ApiError extends Error {
   }
 }
 
+/** User-facing messages for common HTTP statuses (take priority over the server's text). */
 const FRIENDLY: Record<number, string> = {
   404: 'That book was not found.',
   429: 'Book service is currently busy. Please wait a moment and try again.',
@@ -54,8 +59,10 @@ async function request<T>(path: string, signal?: AbortSignal): Promise<T> {
   throw new ApiError(message, response.status, code);
 }
 
+/** Returned for blank queries so callers never hit the network for nothing. */
 const EMPTY: SearchResponse = { total: 0, page: 1, books: [] };
 
+/** Searches books by title, author or ISBN. Blank queries resolve to an empty result. */
 export async function searchBooks(
   query: string,
   page: number = 1,
@@ -70,6 +77,7 @@ export async function searchBooks(
   );
 }
 
+/** Lists books for a catalog subject (e.g. 'science fiction' -> 'science_fiction'). */
 export async function getSubjectBooks(
   subject: string,
   page: number = 1,
@@ -80,6 +88,7 @@ export async function getSubjectBooks(
   return request(`/subjects/${encodeURIComponent(clean)}?page=${page}`, signal);
 }
 
+/** Fetches full details for one book; leading slashes in the key are ignored. */
 export async function getBookDetail(key: string, signal?: AbortSignal): Promise<BookDetail> {
   const cleanKey = key.replace(/^\/+/, '');
   return request(`/books/${encodeURIComponent(cleanKey)}`, signal);

@@ -15,7 +15,7 @@ export const ShelfEmptyState: React.FC<ShelfEmptyStateProps> = ({ variant, filte
       <div className="sh-empty-wrap">
         <div className="sh-empty-card">
           <p className="sh-empty-title">
-            {filter === 'all' ? 'Your bookshelf is currently empty' : `No books marked as "${label}".`}
+            {filter === 'all' ? 'Your bookshelf is currently empty' : `No books currently marked as "${label}".`}
           </p>
           <p className="sh-empty-text">
             Explore Open Library's public catalogs and add books to place them on your shelves.
